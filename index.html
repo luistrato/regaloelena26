@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>¡Feliz Cumpleaños Elena!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos generales */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #d35400, #8e44ad, #c0392b);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #fff;
+            text-align: center;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            touch-action: manipulation; /* Evita zoom al hacer doble tap en móviles */
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        h1, h2 {
+            font-family: 'Playfair Display', serif;
+            color: #f1c40f;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .container {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #f1c40f;
+            border-radius: 15px;
+            padding: 20px;
+            max-width: 600px;
+            width: 85%;
+            box-shadow: 0 0 20px rgba(241, 196, 15, 0.3);
+            position: relative;
+        }
+
+        /* --- PANTALLA DEL JUEGO --- */
+        #game-screen p {
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        #game-area {
+            position: relative;
+            width: 100%;
+            height: 60vh;
+            max-height: 400px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 2px dashed #f1c40f;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .game-item {
+            font-size: 3rem; 
+            position: absolute;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            animation: popInOut 2s ease-in-out forwards;
+        }
+
+        @keyframes popInOut {
+            0% { transform: scale(0); opacity: 0; }
+            15% { transform: scale(1.2); opacity: 1; }
+            30% { transform: scale(1); opacity: 1; }
+            80% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        /* Efecto al acertar */
+        .game-item.caught {
+            animation: catchEffect 0.4s forwards !important;
+        }
+
+        @keyframes catchEffect {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.8; filter: drop-shadow(0 0 10px #f1c40f); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        #counter {
+            font-weight: bold;
+            color: #f1c40f;
+            font-size: 1.3rem;
+            margin-top: 10px;
+        }
+
+        /* --- PANTALLA DEL REGALO --- */
+        #reveal-screen {
+            display: none;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+        }
+
+        #reveal-screen.visible {
+            display: block;
+            opacity: 1;
+        }
+
+        .gift-image {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 0 20px #f39c12;
+            border: 3px solid #f1c40f;
+            margin-top: 15px;
+            animation: popIn 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Ajustes para pantallas muy pequeñas */
+        @media (max-width: 400px) {
+            h1 { font-size: 1.5rem; }
+            .game-item { font-size: 2.5rem; }
+            #game-area { height: 50vh; }
+        }
+    </style>
+</head>
+<body onload="startGame()">
+
+    <!-- PANTALLA 1: EL JUEGO -->
+    <div id="game-screen" class="container">
+        <h1>¡Sawasdee, Elena! 🙏</h1>
+        <p>Tu sorpresa está bloqueada. Toca <strong>3 flores de loto (🪷)</strong> antes de que desaparezcan. ¡Ignora el resto!</p>
+        
+        <div id="game-area">
+            <!-- Los elementos se generarán por JavaScript aquí -->
+        </div>
+
+        <p id="counter">Lotos encontrados: 0 / 3</p>
+    </div>
+
+    <!-- PANTALLA 2: EL REGALO -->
+    <div id="reveal-screen" class="container">
+        <h2>¡Reto Superado!</h2>
+        <p>Prepara el cuerpo para desconectar...</p>
+        
+        <!-- IMAGEN DEL REGALO -->
+        <img src="Felicidades Elena.png" alt="Felicitación Elena" class="gift-image">
+        
+    </div>
+
+    <script>
+        let lotusesFound = 0;
+        const totalLotusesToWin = 3;
+        let gameInterval;
+        const gameArea = document.getElementById('game-area');
+        
+        // Precargamos el archivo de audio
+        const winAudio = new Audio('siam.mp3');
+        
+        // Emojis de distracción
+        const decoys = ['🐘', '🥥', '🌴', '🏮', '🥭', '🐉', '🍜'];
+
+        function startGame() {
+            // Cada 700ms aparece un nuevo elemento
+            gameInterval = setInterval(spawnItem, 700);
+        }
+
+        function spawnItem() {
+            const item = document.createElement('div');
+            item.className = 'game-item';
+
+            // 35% de probabilidad de que sea un loto, 65% de que sea distracción
+            const isLotus = Math.random() < 0.35;
+
+            if (isLotus) {
+                item.innerHTML = '🪷';
+                item.addEventListener('pointerdown', function(e) {
+                    e.preventDefault(); 
+                    collectLotus(this);
+                });
+            } else {
+                const randomDecoy = decoys[Math.floor(Math.random() * decoys.length)];
+                item.innerHTML = randomDecoy;
+                item.addEventListener('pointerdown', function(e) {
+                    e.preventDefault();
+                    this.style.opacity = '0';
+                });
+            }
+
+            const randomTop = Math.floor(Math.random() * 80) + 5;
+            const randomLeft = Math.floor(Math.random() * 80) + 5;
+            
+            item.style.top = `${randomTop}%`;
+            item.style.left = `${randomLeft}%`;
+
+            gameArea.appendChild(item);
+
+            setTimeout(() => {
+                if (gameArea.contains(item)) {
+                    gameArea.removeChild(item);
+                }
+            }, 2000);
+        }
+
+        function collectLotus(element) {
+            // Prevenir doble click
+            if(element.classList.contains('caught')) return;
+
+            element.classList.add('caught');
+            lotusesFound++;
+            document.getElementById('counter').innerText = `Lotos encontrados: ${lotusesFound} / ${totalLotusesToWin}`;
+
+            if (lotusesFound >= totalLotusesToWin) {
+                clearInterval(gameInterval); // Detener el juego
+                gameArea.innerHTML = '';     // Limpiar pantalla
+
+                // ¡REPRODUCIR EL AUDIO!
+                winAudio.play().catch(error => {
+                    console.log("El audio no se pudo reproducir (posible restricción del navegador):", error);
+                });
+
+                setTimeout(showGift, 500); // Pequeña pausa dramática antes de mostrar la imagen
+            }
+        }
+
+        function showGift() {
+            const gameScreen = document.getElementById('game-screen');
+            gameScreen.style.display = 'none';
+
+            const revealScreen = document.getElementById('reveal-screen');
+            revealScreen.classList.add('visible');
+        }
+    </script>
+
+</body>
+</html>
